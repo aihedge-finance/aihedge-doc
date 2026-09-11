@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Documentation Visuals & Screenshot Standards
 
 Guidelines for creating, cropping, annotating, and verifying visual documentation assets across AI Hedge.
@@ -46,4 +50,4 @@ Guidelines for creating, cropping, annotating, and verifying visual documentatio
 
 - **Zero Yearn Mentions**: Ensure no screenshots display legacy or third-party Yearn labels.
 - **Market Making**: Ensure strategy tables show "Market Making" (never "LP Provider").
-- **Accurate Fee Rates**: Ensure fees displayed in screenshots align with active protocol documentation (e.g. 0% Management / 2% Performance baseline).
+- **Accurate Fee Rates**: Ensure fees displayed in screenshots align with active protocol documentation (e.g. 0% Management / 10% Performance baseline).

@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import styles from './styles.module.css';
 
+const FORMBRICKS_WORKSPACE_ID = 'cmtjn79hnzb5z01xm0jc5s47b';
 const FORMBRICKS_SURVEY_ID = 'cmtjnbj61ut2u01ul64e4pb2g';
 const FORMBRICKS_URL = `https://app.formbricks.com/s/${FORMBRICKS_SURVEY_ID}`;
+
+// Question IDs matching the Formbricks survey definition
+const QUESTION_RATING_ID = 'cm24z50mqiis0y5q8aegdjmy';
+const QUESTION_ELABORATE_ID = 's0ybp91emrzgzotump38d4sa';
+const QUESTION_URL_ID = 'hde5iwc080xtpt3bugj64li3';
 
 const POSITIVE_REASONS = [
   'Clear explanations',
@@ -18,6 +24,59 @@ const NEGATIVE_REASONS = [
   'Outdated information',
   'Too technical',
 ];
+
+async function submitToFormbricks({
+  vote,
+  reasons = [],
+  comment = '',
+  url,
+  finished = true,
+}: {
+  vote: 'yes' | 'no';
+  reasons?: string[];
+  comment?: string;
+  url: string;
+  finished?: boolean;
+}): Promise<void> {
+  const data: Record<string, string> = {
+    [QUESTION_RATING_ID]: vote === 'yes' ? 'Yes 👍' : 'No 👎',
+    [QUESTION_URL_ID]: url,
+  };
+
+  const parts: string[] = [];
+  if (reasons.length > 0) {
+    parts.push(reasons.join(', '));
+  }
+  if (comment.trim()) {
+    parts.push(comment.trim());
+  }
+  if (parts.length > 0) {
+    data[QUESTION_ELABORATE_ID] = parts.join(' — ');
+  }
+
+  try {
+    await fetch(
+      `https://app.formbricks.com/api/v1/client/${FORMBRICKS_WORKSPACE_ID}/responses`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          surveyId: FORMBRICKS_SURVEY_ID,
+          finished,
+          data,
+          meta: {
+            url,
+          },
+        }),
+      }
+    );
+  } catch (err) {
+    // Fail gracefully without breaking user UI
+    console.warn('DocFeedback: Formbricks response error', err);
+  }
+}
 
 export default function DocFeedback(): React.JSX.Element {
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -39,14 +98,25 @@ export default function DocFeedback(): React.JSX.Element {
 
   const handleVote = (type: 'yes' | 'no') => {
     setVote(type);
-    setStep(2); // Automatically advance to Step 2: "Ask for Why"
+    setStep(2); // Advance to Step 2: "Why?"
 
+    const activeUrl =
+      typeof window !== 'undefined' ? window.location.href : currentUrl;
+
+    // Send initial rating to Formbricks API
+    submitToFormbricks({
+      vote: type,
+      url: activeUrl,
+      finished: false,
+    });
+
+    // Also trigger SDK telemetry action
     if (typeof window !== 'undefined' && (window as any).formbricks?.track) {
       try {
         (window as any).formbricks.track(
           type === 'yes' ? 'docs_page_helpful' : 'docs_page_unhelpful',
           {
-            page: window.location.href,
+            page: activeUrl,
             path: window.location.pathname,
           }
         );
@@ -66,7 +136,21 @@ export default function DocFeedback(): React.JSX.Element {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!vote) return;
+
     setStep(3);
+
+    const activeUrl =
+      typeof window !== 'undefined' ? window.location.href : currentUrl;
+
+    // Send completed response with selected reasons and comment to Formbricks API
+    submitToFormbricks({
+      vote,
+      reasons: selectedReasons,
+      comment,
+      url: activeUrl,
+      finished: true,
+    });
 
     if (typeof window !== 'undefined' && (window as any).formbricks?.track) {
       try {
@@ -74,7 +158,7 @@ export default function DocFeedback(): React.JSX.Element {
           isHelpful: vote === 'yes',
           reasons: selectedReasons,
           comment: comment.trim(),
-          page: window.location.href,
+          page: activeUrl,
           path: window.location.pathname,
         });
       } catch (e) {
@@ -84,7 +168,17 @@ export default function DocFeedback(): React.JSX.Element {
   };
 
   const handleSkip = () => {
+    if (!vote) return;
     setStep(3);
+
+    const activeUrl =
+      typeof window !== 'undefined' ? window.location.href : currentUrl;
+
+    submitToFormbricks({
+      vote,
+      url: activeUrl,
+      finished: true,
+    });
   };
 
   const reasonsList = vote === 'yes' ? POSITIVE_REASONS : NEGATIVE_REASONS;

@@ -43,7 +43,7 @@ graph LR
 AI Hedge implements a transparent, performance-aligned fee structure:
 
 - **Management Fee (0%)**: 0% recurring AUM fee. 100% of deposited assets remain actively deployed earning returns.
-- **Vault Performance Fee (2%)**: A 2% performance fee is deducted strictly from net realized yield upon strategy harvest executions (`report()`). Zero yield generated results in zero fees charged.
+- **Vault Performance Fee (10%)**: A 10% performance fee is deducted strictly from net realized yield upon strategy harvest executions (`report()`). Zero fees are charged at the strategy level; zero yield generated results in zero fees charged.
 
 :::info[Fee Parameters Note]
 Fee parameters described above represent standard baseline configurations and are **subject to change**. Always check the live vault interface for the active fee rate of each individual vault.
